@@ -27,6 +27,8 @@ Welcome tamién ufierta **Entamar Pomodoro** pa entamar con un clic una sesión 
 - **Ferramientes Unificaes**: Llimpieza d'almacenamientu, procesamientu per llotes y esportación/importación de datos nuna sola pestaña.
 - **Tema Personalizable**: Sofitu pa temes Claru, Escuru y del Sistema.
 
+- **Cola de xeres**: Consulta'l progresu actual y los trabayos n'espera, peñera resultaos o activida detallada y abre les grabaciones relacionaes. Los pendientes guárdense y pueden entamase tres reaniciar; l'historial d'activida llimítase a la sesión actual.
+
 ## Arquitectura y Specs
 
 - Notes d'arquitectura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)

@@ -160,3 +160,15 @@ Reviewed: 2026-10-22. Generación y cola de resúmenes diarios/semanales con per
 - Existing coverage: [tests/integration/test_summary_generation_service.py](../../tests/integration/test_summary_generation_service.py); execution results and remaining validation belong in `plan.md`.
 - Request: [REQ-011](../REQUESTS.md); current feature map: [CURRENT.md](../CURRENT.md).
 - Requirements and acceptance examples above describe the contract; proposed timings or resource targets require measured evidence before being treated as guarantees.
+
+## Experiencia de cola de tareas (REQ-011.1)
+
+La vista prioriza el trabajo actual, su último estado y progreso conocidos, las tareas en espera y los resultados recientes. Al abrirla durante una tarea activa se recupera el último progreso comunicado por el gestor, con progreso indeterminado cuando aún no se conoce. Los detalles muestran metadatos del trabajo sin incluir el texto completo enviado al proveedor.
+
+La actividad muestra por defecto resultados, errores, avisos, omisiones y cancelaciones. Los filtros permiten ver solo problemas o toda la actividad, incluidas las trazas; al seleccionar un evento se muestran sus detalles. Los contadores y el historial describen hasta los últimos 300 eventos de la sesión, no un registro histórico permanente. Las tareas en espera se guardan en SQLite y pueden iniciarse explícitamente desde la vista si la cola está inactiva; el trabajo en curso y la actividad de sesión no se recuperan al reiniciar.
+
+La selección de una tarea en espera se conserva por identidad al cambiar el orden de la cola. Los controles se habilitan según el estado y distinguen iniciar, detener el trabajo actual, quitar tareas en espera y detener todo. Desde una tarea actual, pendiente o un evento que tenga `record_id` válido se puede abrir la grabación mediante la acción existente de ventana. La vista se desplaza en ventanas compactas y sus etiquetas admiten español, asturiano e inglés según el idioma del sistema; los mensajes procedentes de workers o proveedores conservan su idioma original.
+
+La presentación pertenece a `src/ui/queue_management_widget.py` y `src/ui/summary_queue/view_text.py`; el último estado visible y la reanudación explícita de pendientes pertenecen a `src/ui/summary_queue/manager.py`. `src/app/summary_queue/execution.py` notifica nuevas trazas incluso cuando el historial circular está lleno. La cola secuencial y sus señales, persistencia y contratos de cancelación se mantienen. La integración Qt/SQLite está cubierta por [test_queue_management_experience.py](../../tests/integration/test_queue_management_experience.py); los resultados y límites de validación están en [plan.md](plan.md).
+
+Si falla la creación o el arranque de un worker, se informa del fallo, se libera el estado de la tarea y la cola continúa con las tareas pendientes sin recursión. Una cancelación anterior a la limpieza diferida no debe afectar a otra tarea.

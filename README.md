@@ -30,6 +30,8 @@ Welcome also offers a localized **Start Pomodoro** action for a one-click focus 
 - **Unified Tools**: Storage cleanup, batch processing, and data export/import in one convenient tab.
 - **Customizable Theme**: Support for Light, Dark, and System themes.
 
+- **Task queue**: See current progress and waiting work, filter recent results or detailed activity, and open related recordings. Pending work is saved and can be started after a restart; activity history is limited to the current session.
+
 ## Architecture And Specs
 
 - Architecture notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)

@@ -99,3 +99,10 @@ Origen: requisitos FR-001–FR-014 y criterios de aceptación de SPEC-039. Todos
 | ID | Petición | Estado | Origen / entrega |
 | --- | --- | --- | --- |
 | REQ-001.1 | Investigar y corregir el fallo de la pipeline Ubuntu de la PR #68. | Implementada | Usuario en esta sesión; run 43349738105 y [SPEC-001](001-audio-capture-import/spec.md). |
+
+## Experiencia de cola de tareas (2026-11-13)
+
+| ID | Petición | Estado | Origen / entrega |
+| --- | --- | --- | --- |
+| REQ-011.1 | Mejorar la cola para que sea útil, fácil de entender y sencilla sin perder la información necesaria. | Implementada | Usuario en esta sesión; [SPEC-011](011-summaries-queue/spec.md), rama `042-task-queue-experience`. |
+| REQ-011.2 | Corregir los problemas detectados en la revisión local previa a la PR: recuperación de la cola y archivo SQLite generado por las pruebas. | Implementada | Usuario en esta sesión; [SPEC-011](011-summaries-queue/spec.md). |

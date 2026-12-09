@@ -117,11 +117,12 @@ class QueueWorkerExecutionCoordinator:
     def on_worker_status_update(self, message):
         msg = str(message or "").strip()
         if not msg:
-            return
+            return False
         self.emit_status(msg)
         current_task = self.state.current_task or {}
         if current_task:
-            self.history.append_status_trace_once(current_task, msg)
+            return self.history.append_status_trace_once(current_task, msg)
+        return False
 
     def on_worker_completely_finished(self):
         had_error = self.state.current_task_had_error

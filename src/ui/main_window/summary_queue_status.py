@@ -69,6 +69,7 @@ class SummaryQueueStatusCoordinator:
                 return
 
         queue_widget = QueueManagementWidget(window.summary_task_queue)
+        queue_widget.open_recording_requested.connect(window.open_recording_tab)
         index = window.central_tabs.addTab(queue_widget, "📋 Task Queue")
         window.central_tabs.setCurrentIndex(index)
 

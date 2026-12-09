@@ -28,6 +28,8 @@ Welcome también ofrece **Iniciar Pomodoro** para comenzar con un clic una sesi�
 - **Herramientas Unificadas**: Limpieza de almacenamiento, procesamiento por lotes y exportación/importación de datos en una sola pestaña.
 - **Tema Personalizable**: Soporte para temas Claro, Oscuro y del Sistema.
 
+- **Cola de tareas**: Consulta el progreso actual y los trabajos en espera, filtra resultados o actividad detallada y abre las grabaciones relacionadas. Los pendientes se guardan y pueden iniciarse tras reiniciar; el historial de actividad se limita a la sesión actual.
+
 ## Arquitectura y Specs
 
 - Notas de arquitectura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
