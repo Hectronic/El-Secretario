@@ -68,5 +68,6 @@ La revisión local encuentra los 40 contratos con sus tres artefactos y referenc
 ## Seguimiento de pruebas sin hardware (2026-11-13)
 
 - [001: Captura e importación](001-audio-capture-import/spec.md): el entorno de pruebas aísla el hardware si falla la inicialización de PortAudio; `--run-audio-hw` sigue requiriendo audio real. Detalles y resultados en su plan.
+- La CI Ubuntu instala `libva-drm2` y verifica la importación de Qt Multimedia antes de las pruebas; la comprobación remota de la corrección de la PR #69 está pendiente.
 
 - [011: Cola de tareas](011-summaries-queue/spec.md): los fallos al crear o arrancar un worker se notifican y la cola continúa con las tareas pendientes; la recuperación se verifica con señales Qt y SQLite temporal.

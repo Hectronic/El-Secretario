@@ -99,6 +99,7 @@ Origen: requisitos FR-001–FR-014 y criterios de aceptación de SPEC-039. Todos
 | ID | Petición | Estado | Origen / entrega |
 | --- | --- | --- | --- |
 | REQ-001.1 | Investigar y corregir el fallo de la pipeline Ubuntu de la PR #68. | Implementada | Usuario en esta sesión; run 43349738105 y [SPEC-001](001-audio-capture-import/spec.md). |
+| REQ-001.2 | Corregir el fallo de la pipeline Ubuntu de la PR #69 al importar Qt Multimedia. | Implementada | Usuario en esta sesión; run 48263729506 y [SPEC-001](001-audio-capture-import/spec.md). |
 
 ## Experiencia de cola de tareas (2026-11-13)
 
