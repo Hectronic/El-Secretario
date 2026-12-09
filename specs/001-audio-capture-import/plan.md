@@ -14,6 +14,14 @@ En Linux, `.venv`, Qt offscreen: `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 .
 
 Suite completa en Linux/offscreen con el fallo simulado: `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 PYTHONPATH=/tmp/secretario-portaudio-failure:$PWD ./.venv/bin/python -m pytest -q` — 1060 passed, 1 skipped por ausencia de bandeja, 11 subtests passed (126.14 s). Una cuarta regresión añadida tras la colección de esa suite se ejecutó por separado: `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 ./.venv/bin/python -m pytest tests/test_audio_test_environment.py -q` — 4 passed. La validación de CI Ubuntu pasó sobre el commit `f818c37`: [run 43354250576](https://github.com/Hectronic/El-Secretario/actions/runs/43354250576), con integración y suite completa superadas. macOS también pasó en ese run; Windows seguía en ejecución al registrar esta evidencia.
 
+## Seguimiento Ubuntu en PR #69 (2026-12-09)
+
+El [run 48263729506](https://github.com/Hectronic/El-Secretario/actions/runs/48263729506/job/148163756332) falló al recopilar integración porque Qt Multimedia no encontró `libva-drm.so.2`. `.github/workflows/tests.yml` instala el paquete Ubuntu `libva-drm2` y ejecuta una importación real de Qt Multimedia antes de la integración. La prueba existente `tests/integration/test_recording_player_state.py` importa y utiliza Qt Multimedia; la suite de integración también ejerce las ventanas y la persistencia reales con SQLite temporal.
+
+Linux local, `.venv`, Qt offscreen: `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 ./.venv/bin/python -c 'from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer'` — correcta; `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 ./.venv/bin/python -m pytest -q tests/integration` — 92 passed. El host ya tenía `libva-drm2`; la validación del runner limpio se recoge a continuación.
+
+En el [run 48266040953](https://github.com/Hectronic/El-Secretario/actions/runs/48266040953/job/148171617612), commit `7aa3b5d`, Ubuntu completó correctamente la importación de Qt Multimedia, integración y suite completa. La suite local inicial abortó al 92 % sin identificar una prueba; la repetición `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 ./.venv/bin/python -m pytest -v` terminó con 1075 passed, 1 skipped y 11 subtests passed en 132.70 s. El entorno fue Linux con `.venv` y Qt offscreen.
+
 Para reproducir el fallo de importación utilizado en los comandos anteriores:
 
 ```bash

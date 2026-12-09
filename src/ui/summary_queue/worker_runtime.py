@@ -2,7 +2,7 @@
 
 import logging
 
-from PyQt6.QtCore import QSettings
+from PyQt6.QtCore import QSettings, QTimer
 
 from src.app.summary_queue.worker_factory import build_queue_worker
 from src.app.summary_queue.worker_lifecycle import start_queue_worker_lifecycle
@@ -92,4 +92,7 @@ def start_next_worker_if_idle(
             exc_info=True,
         )
         on_error(str(error))
+        # Finish on the event loop so consecutive startup failures do not recurse.
+        # Cancellation may have removed this task before the callback runs.
+        QTimer.singleShot(0, lambda: on_finished() if state.current_task is task else None)
         return False

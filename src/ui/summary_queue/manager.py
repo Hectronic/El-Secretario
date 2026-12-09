@@ -71,6 +71,12 @@ class SummaryTaskQueueManager(QObject):
         self._wait_timer.setInterval(1000)
         self._wait_timer.timeout.connect(self._tick_wait_timer)
         self._history = QueueHistory(max_entries=300)
+        self._live_status = ""
+        self._live_progress = -1
+        self.task_started.connect(self._reset_live_state)
+        self.task_status_update.connect(self._remember_live_status)
+        self.task_progress.connect(self._remember_live_progress)
+        self.queue_changed.connect(self._clear_live_state_if_idle)
         self._execution = QueueWorkerExecutionCoordinator(
             state=self._state,
             history=self._history,
@@ -143,6 +149,29 @@ class SummaryTaskQueueManager(QObject):
     def get_wait_state(self) -> Tuple[bool, int, str]:
         return self._wait_state.snapshot()
 
+    def _reset_live_state(self, _task, _remaining):
+        self._live_status = "Starting..."
+        self._live_progress = -1
+
+    def _remember_live_status(self, message):
+        if self._current_task:
+            self._live_status = str(message or "").strip()
+
+    def _remember_live_progress(self, value):
+        if self._current_task and value >= -1:
+            self._live_progress = value
+
+    def _clear_live_state_if_idle(self, _count, running):
+        if not running:
+            self._live_status = ""
+            self._live_progress = -1
+
+    def get_live_state(self) -> Dict[str, Any]:
+        """Return the last status and progress reported by the active task."""
+        if not self._current_task:
+            return {"status": "", "progress": -1}
+        return {"status": self._live_status, "progress": self._live_progress}
+
     def get_session_history(self) -> List[Dict]:
         """Return session execution history (newest first)."""
         return self._history.newest_first()
@@ -154,6 +183,12 @@ class SummaryTaskQueueManager(QObject):
             pending_count=len(self._queue),
             history_entries=self._history.newest_first(),
         )
+
+    def start_pending(self) -> bool:
+        """Start restored waiting work when there is no active task."""
+        if self._current_task is not None or self._current_worker is not None or not self._queue:
+            return False
+        return bool(self._start_next_if_idle())
 
     def remove_task_at(self, index: int) -> bool:
         """Remove a task from the pending queue at the given index."""
@@ -336,9 +371,7 @@ class SummaryTaskQueueManager(QObject):
         self._execution.on_worker_error(error_msg)
 
     def _on_worker_status_update(self, message: str):
-        before = len(self._history)
-        self._execution.on_worker_status_update(message)
-        if len(self._history) != before:
+        if self._execution.on_worker_status_update(message):
             self.history_changed.emit(len(self._history))
 
     def _on_worker_completely_finished(self):

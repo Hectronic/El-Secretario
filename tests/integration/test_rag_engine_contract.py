@@ -16,9 +16,9 @@ def _fallback_store(_persist_directory, *, chromadb_module):  # noqa: ARG001
     )
 
 
-def test_rag_engine_preserves_index_search_filter_and_delete_contracts():
+def test_rag_engine_preserves_index_search_filter_and_delete_contracts(tmp_path):
     engine = RAGEngine(
-        persist_directory="ignored-by-fallback",
+        persist_directory=str(tmp_path / "rag"),
         runtime_policy=RAGRuntimePolicy.resolve("Linux", {}),
         store_factory=_fallback_store,
     )
@@ -35,8 +35,9 @@ def test_rag_engine_preserves_index_search_filter_and_delete_contracts():
     assert engine.search("project", ids=["recording"]) == []
 
 
-def test_windows_engine_switches_once_to_keyword_fallback(monkeypatch):
+def test_windows_engine_switches_once_to_keyword_fallback(monkeypatch, tmp_path):
     engine = RAGEngine(
+        persist_directory=str(tmp_path / "rag"),
         runtime_policy=RAGRuntimePolicy.resolve("Windows", {}),
         store_factory=_fallback_store,
     )
@@ -55,9 +56,9 @@ def test_windows_engine_switches_once_to_keyword_fallback(monkeypatch):
     assert calls == ["semantic", "keyword", "keyword"]
 
 
-def test_rag_operations_release_inference_resources_after_each_terminal_operation(monkeypatch):
+def test_rag_operations_release_inference_resources_after_each_terminal_operation(monkeypatch, tmp_path):
     engine = RAGEngine(
-        persist_directory="ignored-by-fallback",
+        persist_directory=str(tmp_path / "rag"),
         runtime_policy=RAGRuntimePolicy.resolve("Linux", {}),
         store_factory=_fallback_store,
     )

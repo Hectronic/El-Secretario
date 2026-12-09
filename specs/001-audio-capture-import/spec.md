@@ -4,6 +4,8 @@ Status: Implemented
 Owner: TBD
 Last updated: 2026-09-10
 
+La CI de Ubuntu instala las dependencias nativas de Qt Multimedia, incluida `libva-drm2`, y comprueba su importación antes de ejecutar las pruebas de integración.
+
 ## Problem
 
 Users need a fast landing surface to start a recording, import audio, search, and jump into the day-to-day navigation paths of the app. The welcome screen also persists the recording configuration that powers capture and import flows.

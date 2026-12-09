@@ -7,3 +7,5 @@
 - [x] T004 Reproducir el fallo de inicialización PortAudio en CI y aislar únicamente la arista de audio de las pruebas sin hardware.
 - [x] T005 Registrar la suite completa con el fallo de PortAudio reproducido.
 - [x] T006 Comprobar la ejecución de CI Ubuntu tras publicar la corrección.
+- [x] T007 Instalar la dependencia de Qt Multimedia que falta en Ubuntu y comprobar la importación en CI.
+- [x] T008 Comprobar integración y suite completa en CI Ubuntu de la PR #69 tras publicar la corrección.
