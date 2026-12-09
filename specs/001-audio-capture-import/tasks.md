@@ -8,4 +8,4 @@
 - [x] T005 Registrar la suite completa con el fallo de PortAudio reproducido.
 - [x] T006 Comprobar la ejecución de CI Ubuntu tras publicar la corrección.
 - [x] T007 Instalar la dependencia de Qt Multimedia que falta en Ubuntu y comprobar la importación en CI.
-- [ ] T008 Comprobar el resultado de CI Ubuntu de la PR #69 tras publicar la corrección.
+- [x] T008 Comprobar integración y suite completa en CI Ubuntu de la PR #69 tras publicar la corrección.
