@@ -1,5 +1,9 @@
 # Implementation Plan: Pomodoro Sessions And Activity Timeline
 
+## Desplazamiento en CI (REQ-034.10, 2026-12-11)
+
+El [run 48754105983](https://github.com/Hectronic/El-Secretario/actions/runs/48754105983) falló en macOS y Ubuntu porque una prueba suponía que `ensureWidgetVisible` desplazaría la barra aunque el campo ya pudiera estar visible. La integración usa ahora la barra real para desplazar hasta el final y comprueba la posición del contenido en el viewport, el tamaño de la ventana y el temporizador. No cambia el código de producción. En Linux, `.venv`, Qt offscreen, `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 ./.venv/bin/python -m pytest -q tests/integration/test_pomodoro_timeline_flow.py tests/integration/test_pomodoro_main_window.py tests/app/pomodoro` terminó con 32 passed en 10.92 s. La validación en CI queda pendiente tras publicar la corrección.
+
 ## Avisos sonoros por fase (REQ-034.9, 2026-12-11)
 
 `src/ui/main_window/productivity.py` solicita un sonido solo cuando la señal periódica detecta el agotamiento de una fase; `src/ui/pomodoro/alerts.py` reproduce tonos WAV locales de concentración y descanso de forma asíncrona y usa el aviso del sistema como alternativa. `src/ui/settings/productivity_panel.py` y `src/ui/settings/catalog.py` gestionan `pomodoro/sound_enabled`, activado por defecto e independiente de la bandeja. Los recursos están en `resources/sounds/` y se incluyen en `scripts/build/ElSecretario.spec`. No se movieron archivos existentes.

@@ -1,7 +1,7 @@
 from pathlib import Path
 from datetime import datetime, timezone
 
-from PyQt6.QtCore import QDate, QSettings, Qt, QTimer
+from PyQt6.QtCore import QDate, QPoint, QSettings, Qt, QTimer
 from PyQt6.QtWidgets import QComboBox, QMainWindow, QTabWidget
 
 from src.app.pomodoro.service import PomodoroService
@@ -186,9 +186,13 @@ def test_expanded_pomodoro_options_scroll_without_resizing_window(qtbot, tmp_pat
     assert window.size() == original_size
     assert widget.time_label.isVisible()
     assert widget.pause_button.isVisible()
-    widget.scroll_area.ensureWidgetVisible(widget.note_body)
-    assert widget.scroll_area.verticalScrollBar().value() > 0
-    assert widget.note_body.isVisible()
+    scrollbar = widget.scroll_area.verticalScrollBar()
+    scrollbar.setValue(scrollbar.maximum())
+    qtbot.waitUntil(lambda: scrollbar.value() > 0)
+    viewport = widget.scroll_area.viewport()
+    note_status_pos = widget.note_status.mapTo(viewport, QPoint(0, 0))
+    assert 0 <= note_status_pos.y() < viewport.height()
+    assert widget.note_status.isVisible()
     assert service.state == "running"
     widget.cleanup()
 

@@ -117,3 +117,4 @@ Origen: requisitos FR-001–FR-014 y criterios de aceptación de SPEC-039. Todos
 | REQ-034.7 | Añadir estrella de favorito y borrado a los Pomodoros de la barra lateral, como en las grabaciones. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
 | REQ-034.8 | Agrupar y mejorar visualmente las acciones de notas, siguiendo el lenguaje de la pantalla de inicio. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
 | REQ-034.9 | Emitir avisos sonoros al agotarse el tiempo de concentración y de cada descanso. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md) y [SPEC-037](037-settings-experience/spec.md). |
+| REQ-034.10 | Investigar y corregir el fallo de CI en macOS de la PR #70. | Implementada | Usuario en esta sesión; run 48754105983 y [SPEC-034](034-pomodoro-timeline/spec.md). |
