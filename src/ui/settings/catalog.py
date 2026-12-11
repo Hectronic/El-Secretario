@@ -290,6 +290,11 @@ def build_setting_catalog(widget):
         "Automation & notifications", True, productivity.tray_notifications,
         advanced=False, synonyms=("pomodoro", "tray", "notification"),
         timing="Used for the next completion.", owner=productivity)
+    add("pomodoro/sound_enabled", "Pomodoro completion sounds",
+        "Play a sound when a focus interval or break reaches its end.",
+        "Automation & notifications", True, productivity.sound_enabled,
+        advanced=False, synonyms=("pomodoro", "sound", "audio", "alert"),
+        timing="Used for the next completion.", owner=productivity)
 
     add("enable_local_api", "Local REST API", "Allow local clients to use the loopback-only API.",
         "Integrations", False, g.enable_local_api_check, advanced=False,

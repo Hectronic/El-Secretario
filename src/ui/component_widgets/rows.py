@@ -22,12 +22,18 @@ class RecordingListItemWidget(QWidget):
         column = QVBoxLayout(info)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(2)
-        self.title_label = QLabel(record.get("title") or record.get("created_at"))
+        title = record.get("title") or record.get("created_at")
+        if record.get("type") == "pomodoro":
+            title = f"⏱ {title or 'Pomodoro'}"
+        self.title_label = QLabel(title)
         self.title_label.setObjectName("record_title")
         self.title_label.setStyleSheet("font-weight: bold; font-size: 14px;")
         column.addWidget(self.title_label)
         date = record.get("created_at")
-        details = f"📝 {date}" if record.get("type", "recording") == "note" else f"{date} • {record.get('duration', 0):.1f}s"
+        if record.get("type") == "pomodoro":
+            details = f"Pomodoro · {date}"
+        else:
+            details = f"📝 {date}" if record.get("type", "recording") == "note" else f"{date} • {record.get('duration', 0):.1f}s"
         self.details_label = QLabel(details)
         self.details_label.setObjectName("record_details")
         self.details_label.setStyleSheet("font-size: 12px;")
@@ -47,6 +53,9 @@ class RecordingListItemWidget(QWidget):
         self.del_btn.setFixedSize(26, 26)
         self.del_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.del_btn.setProperty("class", "record-del-btn")
+        if record.get("type") == "pomodoro" and record.get("state") in ("running", "paused"):
+            self.del_btn.setEnabled(False)
+            self.del_btn.setToolTip("Finish or cancel the active Pomodoro before deleting it.")
         self.del_btn.style().unpolish(self.del_btn)
         self.del_btn.style().polish(self.del_btn)
         self.del_btn.clicked.connect(self.delete_requested.emit)
@@ -76,9 +85,14 @@ class SummaryListItemWidget(QWidget):
         column = QVBoxLayout(info)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(2)
-        daily = summary_data.get("type", "daily") == "daily"
-        title = "📅 Daily Summary" if daily else "Week Summary"
-        subtitle = summary_data.get("date") if daily else f"Week ending {summary_data.get('week_start')}"
+        kind = summary_data.get("type", "daily")
+        if kind == "pomodoro":
+            title = f"⏱ {summary_data.get('title') or 'Pomodoro'}"
+            subtitle = f"Pomodoro · {summary_data.get('created_at', '')}"
+        else:
+            daily = kind == "daily"
+            title = "📅 Daily Summary" if daily else "Week Summary"
+            subtitle = summary_data.get("date") if daily else f"Week ending {summary_data.get('week_start')}"
         self.title_label = QLabel(title)
         self.title_label.setStyleSheet("font-weight: bold; font-size: 14px; color: #4CAF50;")
         column.addWidget(self.title_label)

@@ -155,6 +155,7 @@ class SchemaManager(RepositoryBase):
                         elapsed_seconds REAL NOT NULL DEFAULT 0,
                         run_started_at TEXT,
                         outcome TEXT,
+                        is_favorite INTEGER NOT NULL DEFAULT 0,
                         created_at TEXT NOT NULL,
                         updated_at TEXT NOT NULL
                     )
@@ -163,6 +164,9 @@ class SchemaManager(RepositoryBase):
                     CREATE UNIQUE INDEX IF NOT EXISTS idx_pomodoros_one_active
                     ON pomodoros ((1)) WHERE state IN ('running', 'paused')
                 ''')
+                cursor.execute("PRAGMA table_info(pomodoros)")
+                if "is_favorite" not in {column[1] for column in cursor.fetchall()}:
+                    cursor.execute("ALTER TABLE pomodoros ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
                 cursor.execute('''
                     CREATE TABLE IF NOT EXISTS productivity_notes (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,

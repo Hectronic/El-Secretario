@@ -163,6 +163,8 @@ Reviewed: 2026-10-22. Generación y cola de resúmenes diarios/semanales con per
 
 ## Experiencia de cola de tareas (REQ-011.1)
 
+El resumen diario incorpora las sesiones Pomodoro completadas en la fecha elegida, su duración y sus notas de texto y transcripciones disponibles. Las notas de audio sin transcripción se identifican como tales. Se respetan las etiquetas de la sesión y se pueden generar resúmenes para días con Pomodoros aunque no haya grabaciones. Los resúmenes existentes se regeneran mediante las acciones ya disponibles (REQ-034.4).
+
 La vista prioriza el trabajo actual, su último estado y progreso conocidos, las tareas en espera y los resultados recientes. Al abrirla durante una tarea activa se recupera el último progreso comunicado por el gestor, con progreso indeterminado cuando aún no se conoce. Los detalles muestran metadatos del trabajo sin incluir el texto completo enviado al proveedor.
 
 La actividad muestra por defecto resultados, errores, avisos, omisiones y cancelaciones. Los filtros permiten ver solo problemas o toda la actividad, incluidas las trazas; al seleccionar un evento se muestran sus detalles. Los contadores y el historial describen hasta los últimos 300 eventos de la sesión, no un registro histórico permanente. Las tareas en espera se guardan en SQLite y pueden iniciarse explícitamente desde la vista si la cola está inactiva; el trabajo en curso y la actividad de sesión no se recuperan al reiniciar.

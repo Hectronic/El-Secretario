@@ -218,7 +218,7 @@ def test_catalog_maps_every_existing_settings_key_once(qtbot, monkeypatch, tmp_p
         "rag_subprocess_upsert_mode", "rag_subprocess_query_mode",
         "startup_enqueue_last_weekly_summary", "startup_enqueue_previous_daily_summary",
         "enable_auto_update", "pomodoro/focus_minutes", "pomodoro/short_break_minutes",
-        "pomodoro/long_break_minutes", "pomodoro/tray_notifications", "enable_local_api",
+        "pomodoro/long_break_minutes", "pomodoro/tray_notifications", "pomodoro/sound_enabled", "enable_local_api",
         "enable_mcp_server",
     }
     keys = [key for field in widget.catalog for key in field.keys]

@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock
 
+from PyQt6.QtCore import QDate, Qt
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QLineEdit, QListWidget, QMainWindow, QTabWidget
 
 from src.database import DBManager
@@ -59,3 +60,58 @@ def test_sidebar_content_reads_real_record_and_notebook_stores(qtbot, tmp_path):
     window.open_chat_tab.assert_called_once_with(
         initial_contexts=[{"type": "notebook", "value": notebook_id, "label": "Research"}]
     )
+
+
+def test_sidebar_pomodoro_obeys_filters_and_opens_its_source(qtbot, tmp_path):
+    from src.ui.main_window.history_navigation_actions import HistoryNavigationActionsCoordinator
+
+    db = DBManager(str(tmp_path / "focus-sidebar.sqlite"))
+    focus = db.create_pomodoro("Focus work", ["Work"], 60, "2026-09-09T10:00:00+00:00")
+    db.complete_pomodoro(focus, "2026-09-09T10:01:00+00:00", 60, "completed")
+    active = db.create_pomodoro("Focus now", ["Home"], 60, "2026-09-10T10:00:00+00:00")
+    window = _SidebarWindow(db, NotebookDBManager(str(tmp_path / "notes.sqlite")))
+    window.productivity = MagicMock()
+    window.coordinator = SidebarContentCoordinator(window)
+    navigation = HistoryNavigationActionsCoordinator(window)
+    window.history_list.itemClicked.connect(navigation.on_history_item_clicked)
+    qtbot.addWidget(window)
+    window.coordinator.load_history()
+    assert window.history_list.count() == 2
+    completed_item = next(window.history_list.item(i) for i in range(2)
+                          if window.history_list.item(i).data(Qt.ItemDataRole.UserRole)["id"] == focus)
+    window.history_list.itemClicked.emit(completed_item)
+    window.productivity.open_source.assert_called_once_with("pomodoro", focus)
+    active_item = next(window.history_list.item(i) for i in range(2)
+                       if window.history_list.item(i).data(Qt.ItemDataRole.UserRole)["id"] == active)
+    window.history_list.itemClicked.emit(active_item)
+    window.productivity.open_pomodoro.assert_called_once()
+    window.current_date_filter = "2026-09-09"
+    window.tag_filter_combo.addItems(["Work", "Home"])
+    window.tag_filter_combo.setCurrentText("Work")
+    window.coordinator.load_history()
+    assert window.history_list.count() == 1
+    assert window.history_list.item(0).data(Qt.ItemDataRole.UserRole)["title"] == "Focus work"
+    window.current_week_monday = QDate(2026, 9, 7)
+    window.current_date_filter = None
+    window.tag_filter_combo.setCurrentText("Home")
+    window.coordinator.load_history()
+    assert window.history_list.count() == 1
+    window.fav_filter_cb.setChecked(True)
+    window.coordinator.load_history()
+    assert window.history_list.count() == 0
+
+
+def test_sidebar_orders_recordings_and_pomodoros_by_time(qtbot, tmp_path):
+    db = DBManager(str(tmp_path / "focus-order.sqlite"))
+    focus = db.create_pomodoro("Earlier focus", [], 60, "2026-09-09T10:00:00+00:00")
+    db.complete_pomodoro(focus, "2026-09-09T10:01:00+00:00", 60, "completed")
+    record = db.save("later.wav", "Transcript", 1, "Later meeting")
+    with db.get_connection() as conn:
+        conn.execute("UPDATE records SET created_at=? WHERE id=?", ("2026-09-09 11:00:00", record))
+        conn.commit()
+    window = _SidebarWindow(db, NotebookDBManager(str(tmp_path / "order-notes.sqlite")))
+    window.coordinator = SidebarContentCoordinator(window)
+    qtbot.addWidget(window)
+    window.coordinator.load_history()
+    assert [window.history_list.item(i).data(Qt.ItemDataRole.UserRole)["title"] for i in range(2)] == [
+        "Later meeting", "Earlier focus"]

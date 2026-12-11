@@ -250,7 +250,7 @@ class SummariesRepository(RepositoryBase):
 
     def get_dates_with_content(self) -> List[str]:
         """
-        Get all dates that have at least one recording.
+        Get dates with recording content or a completed Pomodoro.
 
         Returns:
             List of date strings in 'YYYY-MM-DD' format.
@@ -258,12 +258,15 @@ class SummariesRepository(RepositoryBase):
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute('''
-                SELECT DISTINCT date(created_at) as record_date
+                SELECT date(created_at) as record_date
                 FROM records
                 WHERE (
                     (transcription IS NOT NULL AND transcription != '')
                     OR (recording_notes IS NOT NULL AND recording_notes != '')
                 )
+                UNION
+                SELECT substr(COALESCE(ended_at, started_at), 1, 10) AS record_date
+                FROM pomodoros WHERE state='completed'
                 ORDER BY record_date DESC
             ''')
             return [row['record_date'] for row in cursor.fetchall()]
@@ -324,7 +327,19 @@ class SummariesRepository(RepositoryBase):
             query += " ORDER BY record_date DESC"
 
             cursor.execute(query, params)
-            return [row['record_date'] for row in cursor.fetchall()]
+            dates = {row['record_date'] for row in cursor.fetchall()}
+            tags = [tag.strip() for tag in (tags_filter or '').split(',') if tag.strip()]
+            conditions = ["state='completed'", "substr(COALESCE(ended_at, started_at),1,10) NOT IN (SELECT date FROM daily_summaries WHERE tags_filter=?)"]
+            pomodoro_params = [tags_value]
+            if exclude_today:
+                conditions.append("substr(COALESCE(ended_at, started_at),1,10) != date('now', 'localtime')")
+            if tags:
+                conditions.append("(" + " OR ".join("EXISTS (SELECT 1 FROM json_each(pomodoros.tags) WHERE lower(value)=lower(?))" for _ in tags) + ")")
+                pomodoro_params.extend(tags)
+            dates.update(row['record_date'] for row in cursor.execute(
+                "SELECT DISTINCT substr(COALESCE(ended_at, started_at),1,10) AS record_date FROM pomodoros WHERE "
+                + " AND ".join(conditions), pomodoro_params))
+            return sorted(dates, reverse=True)
 
     def fetch_daily_summaries_by_range(self, start_date: str, end_date: str, tags_filter: Optional[str] = None) -> List[Dict[str, Any]]:
         """

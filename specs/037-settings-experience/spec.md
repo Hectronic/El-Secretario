@@ -1,5 +1,7 @@
 # SPEC-037: Intuitive Settings With Full Control
 
+La categoría Automation & notifications incluye `pomodoro/sound_enabled`, activada por defecto y aplicada al siguiente aviso de finalización, independientemente de las notificaciones de bandeja (REQ-034.9).
+
 Status: Implemented
 Owner: Settings experience
 Last updated: 2026-10-22

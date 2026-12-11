@@ -113,10 +113,10 @@ main focus workflow.
   context. Chat suggestions and search results never send a message or invoke a
   provider automatically.
 - **FR-013**: The primary Pomodoro view prioritizes remaining time and essential
-  start/pause/resume/finish/cancel controls. Less frequent setup and capture
-  options (duration, title/tags, break controls, text/audio notes, transcription
-  preference) are organized behind clear secondary sections or progressive
-  disclosure and remain reachable.
+  start/pause/resume/finish/cancel controls alongside the session text-note editor.
+  The editable session title and audio capture action are directly visible.
+  Less frequent options (duration, tags, break controls and transcription
+  preference) remain reachable in secondary sections.
 - **FR-014**: Daily and weekly summaries enter the general activity timeline as
   references to their existing persisted summaries, with stable source identity
   and the date/week they represent. Updating a summary updates its activity item
@@ -187,7 +187,8 @@ main focus workflow.
    unselected Pomodoro is not included.
 10. Given the Pomodoro screen is opened, when the timer is idle or active, then
     the timer and essential controls are the primary visual focus and optional
-    setup/note tools remain available in secondary sections.
+    setup and break tools remain available in secondary sections; the session
+    note editor remains visible beside the timer.
 
 ## Test Plan
 
@@ -220,6 +221,8 @@ main focus workflow.
 ## Living implementation reference
 
 Reviewed: 2026-10-22. Inicio desde Bienvenida, detalles plegables, cronología mixta, búsqueda local y contexto Pomodoro explícito.
+
+La captura y edición de notas visibles durante la sesión se especifican en [SPEC-034](../034-pomodoro-timeline/spec.md) (REQ-034.1).
 
 - Owner: [src/ui/main_window/productivity.py](../../src/ui/main_window/productivity.py).
 - Existing coverage: [tests/integration/test_pomodoro_main_window.py](../../tests/integration/test_pomodoro_main_window.py); execution results and remaining validation belong in `plan.md`.

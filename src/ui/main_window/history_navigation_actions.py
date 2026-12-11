@@ -28,5 +28,10 @@ class HistoryNavigationActionsCoordinator:
             self.window.open_recording_tab(data["id"])
         elif type_ == "note":
             self.window.open_note_tab(data["id"])
+        elif type_ == "pomodoro":
+            if data.get("state") in ("running", "paused"):
+                self.window.productivity.open_pomodoro()
+            else:
+                self.window.productivity.open_source("pomodoro", data["id"])
         else:
             self.window.open_summary_tab(data)

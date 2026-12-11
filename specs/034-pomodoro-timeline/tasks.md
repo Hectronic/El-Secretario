@@ -1,5 +1,15 @@
 # Tasks: Pomodoro Sessions And Activity Timeline
 
+- [x] T008 Facilitar captura, navegación y edición de notas con guardado automático, nombres opcionales y cobertura Qt/SQLite.
+- [x] T009 Sustituir los desplegables con casilla por botones de expansión con flecha y soporte de teclado.
+- [x] T010 Mantener el temporizador visible y desplazar la sección central al expandir las opciones.
+- [x] T011 Mostrar sesiones Pomodoro en el historial lateral e incluir las completadas y sus notas en la generación del resumen diario.
+- [x] T012 Hacer visible y guardar el título de la sesión e integrar la grabación de audio en las acciones de notas.
+- [x] T013 Abrir el detalle de una sesión completada en una pestaña reutilizable desde el historial.
+- [x] T014 Incorporar favoritos persistentes y borrado confirmado a las sesiones del historial lateral, conservando las notas.
+- [x] T015 Agrupar y diferenciar visualmente las acciones de notas y el estado de grabación.
+- [x] T016 Reproducir sonidos al finalizar por tiempo los intervalos y ofrecer una preferencia para silenciarlos.
+
 - [x] T001 Define repository interfaces, migration, and timeline read model.
 - [x] T002 Add unit coverage for timer state, recovery, and timeline idempotency.
 - [x] T003 Implement the application-level Pomodoro service and injected ports.

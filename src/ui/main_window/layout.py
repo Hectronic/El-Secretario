@@ -123,7 +123,7 @@ def build_main_window_layout(window):
 
         window.fav_filter_cb = QCheckBox("★")
         window.fav_filter_cb.setToolTip("Show Favorites Only")
-        window.fav_filter_cb.stateChanged.connect(window.load_history)
+        window.fav_filter_cb.stateChanged.connect(lambda _state: window.load_history())
         filter_layout.addWidget(window.fav_filter_cb)
 
         # Refresh Button

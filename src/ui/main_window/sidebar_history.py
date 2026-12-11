@@ -39,12 +39,23 @@ class SidebarHistoryCoordinator:
             all_items.append(item_data)
         if not favorites_only:
             all_items.extend(self._summary_items(tag_filter))
-        for item_data in sorted(all_items, key=lambda item: item["sort_date"], reverse=True):
+        fetch_focus = getattr(window.db, "fetch_pomodoros_for_activity", None)
+        if callable(fetch_focus):
+            start = window.current_week_monday.toString("yyyy-MM-dd") if window.current_week_monday else window.current_date_filter
+            end = (window.current_date_filter or window.current_week_monday.addDays(6).toString("yyyy-MM-dd")) if window.current_week_monday else window.current_date_filter
+            for focus in fetch_focus(start, end, tags_for_query, include_active=True, favorites_only=favorites_only):
+                when = focus.get("ended_at") or focus.get("started_at") or ""
+                all_items.append(dict(focus, type="pomodoro", created_at=when, sort_date=when))
+        for item_data in sorted(all_items, key=lambda item: str(item["sort_date"]).replace("T", " ", 1), reverse=True):
             item = QListWidgetItem(window.history_list)
-            if item_data["type"] in {"recording", "note"}:
+            if item_data["type"] in {"recording", "note", "pomodoro"}:
                 widget = RecordingListItemWidget(item_data)
-                widget.favorite_toggled.connect(lambda checked, r_id=item_data["id"]: window.on_favorite_toggled(r_id, checked))
-                widget.delete_requested.connect(lambda r_id=item_data["id"]: window.delete_recording(r_id))
+                if item_data["type"] == "pomodoro":
+                    widget.favorite_toggled.connect(lambda checked, p_id=item_data["id"]: self.on_pomodoro_favorite_toggled(p_id, checked))
+                    widget.delete_requested.connect(lambda p_id=item_data["id"]: window.productivity.delete_pomodoro(p_id))
+                else:
+                    widget.favorite_toggled.connect(lambda checked, r_id=item_data["id"]: window.on_favorite_toggled(r_id, checked))
+                    widget.delete_requested.connect(lambda r_id=item_data["id"]: window.delete_recording(r_id))
             else:
                 widget = SummaryListItemWidget(item_data)
             item.setSizeHint(widget.sizeHint())
@@ -144,6 +155,11 @@ class SidebarHistoryCoordinator:
 
     def on_favorite_toggled(self, record_id, is_favorite):
         self.window.db.toggle_favorite(record_id, is_favorite)
+
+    def on_pomodoro_favorite_toggled(self, pomodoro_id, is_favorite):
+        self.window.db.set_pomodoro_favorite(pomodoro_id, is_favorite)
+        if self.window.fav_filter_cb.isChecked():
+            self.window.request_sidebar_reload(include_history=True)
 
     def delete_recording(self, record_id):
         reply = QMessageBox.question(self.window, "Delete Recording", "Are you sure you want to delete this recording? This cannot be undone.", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)

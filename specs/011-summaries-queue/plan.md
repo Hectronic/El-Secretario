@@ -1,5 +1,9 @@
 # Implementation Plan: Summaries and Queueing
 
+## Pomodoros en resúmenes diarios (REQ-034.4, 2026-12-09)
+
+El generador incorpora sesiones completadas, duración y notas de la fecha y etiquetas seleccionadas; también descubre días sin grabaciones. El detalle de propiedad, pruebas focalizadas e integración Qt/SQLite y suite completa se registra en [el plan de SPEC-034](../034-pomodoro-timeline/plan.md). El contenido de un resumen existente solo cambia al regenerarlo.
+
 **Branch**: `011-summaries-queue` | **Status**: Implemented
 
 Summary generation lives in `src/app/summaries/`; queue lifecycle in `src/app/summary_queue/`; Qt adapters remain compatible façades.

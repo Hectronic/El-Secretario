@@ -52,6 +52,7 @@ runtime consumers. Settings outside that window are listed separately below.
 | Automation & notifications / Pomodoro short break | `pomodoro/short_break_minutes` | `5` minutes | 1–240 minutes | Pomodoro widget/service; next short break |
 | Automation & notifications / Pomodoro long break | `pomodoro/long_break_minutes` | `15` minutes | 1–240 minutes | Pomodoro widget/service; next long break |
 | Automation & notifications / Pomodoro completion notification | `pomodoro/tray_notifications` | `True` | Boolean | Main-window productivity coordinator; next completion |
+| Automation & notifications / Pomodoro completion sounds | `pomodoro/sound_enabled` | `True` | Boolean | Main-window productivity coordinator; next timed focus or break completion |
 | Integrations / Local REST API | `enable_local_api` | `False` | Boolean | Main-window API; immediate |
 | Integrations / MCP server | `enable_mcp_server` | `False` | Boolean | MCP server bootstrap; restart required |
 
