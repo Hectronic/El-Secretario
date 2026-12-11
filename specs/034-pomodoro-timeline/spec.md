@@ -210,7 +210,7 @@ La vista Pomodoro muestra el editor y la lista de notas de la sesión junto al t
 
 Configuración y descansos se abren mediante un botón con flecha de expansión, accesible con teclado; no se presenta como casilla de selección (REQ-034.2). La grabación de audio se ha trasladado a las acciones visibles de notas (REQ-034.5).
 
-La zona central de configuración y notas se desplaza verticalmente cuando su contenido no cabe, sin aumentar la altura de la ventana; el temporizador y sus controles esenciales permanecen visibles (REQ-034.3).
+La zona central de configuración y notas se desplaza verticalmente cuando su contenido no cabe, sin aumentar la altura de la ventana; el temporizador y sus controles esenciales permanecen visibles. El texto del reloj se ajusta al ancho disponible sin imponer un ancho mínimo creciente al cambiar de estado (REQ-034.3, REQ-034.10).
 
 Las acciones de crear, grabar y guardar notas se agrupan en una barra compacta con colores y esquinas redondeadas coherentes con Inicio. La grabación cambia a un estado rojo y muestra la acción de cancelar mientras está activa; los botones conservan texto y foco de teclado (REQ-034.8).
 

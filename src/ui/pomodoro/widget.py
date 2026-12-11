@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QTimer, Qt, pyqtSignal
-from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtGui import QFont, QFontMetrics, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QCheckBox, QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QListWidget, QListWidgetItem, QPushButton, QScrollArea, QSizePolicy, QSpinBox, QTextEdit, QToolButton, QVBoxLayout, QWidget,
@@ -62,6 +62,7 @@ class PomodoroWidget(QWidget):
         form.addRow("Notifications", self.tray_notifications)
         self.time_label = QLabel()
         self.time_label.setStyleSheet("font-size: 56px; font-weight: bold; padding: 18px;")
+        self.time_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.time_label)
         layout.addWidget(self.title_input)
@@ -535,6 +536,7 @@ class PomodoroWidget(QWidget):
         )
         remaining = int(self.service.remaining_seconds + 0.999)
         self.time_label.setText(f"{state.capitalize()} · {remaining // 60:02d}:{remaining % 60:02d} remaining")
+        self._fit_clock_text()
         self.pause_button.setEnabled(state in ("running", "paused"))
         self.pause_button.setText("Resume" if state == "paused" else "Pause")
         self.finish_button.setEnabled(state in ("running", "paused"))
@@ -562,6 +564,24 @@ class PomodoroWidget(QWidget):
             return min(240, max(1, int(self.settings.value(key, default))))
         except (TypeError, ValueError):
             return default
+
+    def _fit_clock_text(self):
+        available = self.time_label.width() - 36
+        if available <= 0:
+            return
+        font = QFont(self.time_label.font())
+        size = 56
+        font.setPixelSize(size)
+        while size > 18 and QFontMetrics(font).horizontalAdvance(self.time_label.text()) > available:
+            size -= 1
+            font.setPixelSize(size)
+        if self.time_label.font().pixelSize() != size:
+            self.time_label.setStyleSheet(f"font-size: {size}px; font-weight: bold; padding: 18px;")
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "time_label"):
+            self._fit_clock_text()
 
     def prepare_to_close(self):
         """Keep the tab open when a draft cannot be saved."""

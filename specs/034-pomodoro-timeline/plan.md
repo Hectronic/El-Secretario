@@ -2,7 +2,9 @@
 
 ## Desplazamiento en CI (REQ-034.10, 2026-12-11)
 
-El [run 48754105983](https://github.com/Hectronic/El-Secretario/actions/runs/48754105983) falló en macOS y Ubuntu porque una prueba suponía que `ensureWidgetVisible` desplazaría la barra aunque el campo ya pudiera estar visible. La integración usa ahora la barra real para desplazar hasta el final y comprueba la posición del contenido en el viewport, el tamaño de la ventana y el temporizador. No cambia el código de producción. En Linux, `.venv`, Qt offscreen, `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 ./.venv/bin/python -m pytest -q tests/integration/test_pomodoro_timeline_flow.py tests/integration/test_pomodoro_main_window.py tests/app/pomodoro` terminó con 32 passed en 10.92 s. La validación en CI queda pendiente tras publicar la corrección.
+El [run 48754105983](https://github.com/Hectronic/El-Secretario/actions/runs/48754105983) falló en macOS y Ubuntu porque una prueba suponía que `ensureWidgetVisible` desplazaría la barra aunque el campo ya pudiera estar visible. La integración usa ahora la barra real para desplazar hasta el final y comprueba la posición del contenido en el viewport, el tamaño de la ventana y el temporizador. Esa primera corrección solo modificó la prueba. En Linux, `.venv`, Qt offscreen, `QT_QPA_PLATFORM=offscreen PYTHONUNBUFFERED=1 ./.venv/bin/python -m pytest -q tests/integration/test_pomodoro_timeline_flow.py tests/integration/test_pomodoro_main_window.py tests/app/pomodoro` terminó con 32 passed en 10.92 s.
+
+El mismo run falló en Windows porque el reloj ampliaba el ancho mínimo de la ventana al pasar de inactivo a activo. Se reprodujo localmente con fuente grande comprobando el ancho mínimo y se ajustó el tamaño del texto al espacio disponible en `src/ui/pomodoro/widget.py`. La integración verifica también que el texto cabe al reducir el ancho. En Linux, `.venv`, Qt offscreen, el comando focalizado anterior terminó con 33 passed en 10.27 s. Las comprobaciones de los tres runners quedan pendientes de la nueva ejecución.
 
 ## Avisos sonoros por fase (REQ-034.9, 2026-12-11)
 

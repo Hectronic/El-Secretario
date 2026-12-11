@@ -9,7 +9,7 @@
 - [x] T014 Incorporar favoritos persistentes y borrado confirmado a las sesiones del historial lateral, conservando las notas.
 - [x] T015 Agrupar y diferenciar visualmente las acciones de notas y el estado de grabación.
 - [x] T016 Reproducir sonidos al finalizar por tiempo los intervalos y ofrecer una preferencia para silenciarlos.
-- [x] T017 Corregir la prueba de desplazamiento de Pomodoro para geometrías de Qt diferentes.
+- [x] T017 Corregir la prueba de desplazamiento de Pomodoro para geometrías de Qt diferentes y adaptar el reloj a ventanas estrechas.
 - [ ] T018 Confirmar en CI las suites de macOS y Ubuntu de la PR #70 tras la corrección.
 
 - [x] T001 Define repository interfaces, migration, and timeline read model.

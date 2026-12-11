@@ -197,6 +197,33 @@ def test_expanded_pomodoro_options_scroll_without_resizing_window(qtbot, tmp_pat
     widget.cleanup()
 
 
+def test_pomodoro_timer_text_does_not_widen_window_with_large_font(qtbot, tmp_path):
+    from PyQt6.QtGui import QFontMetrics
+
+    db = DBManager(str(tmp_path / "large-timer.sqlite"))
+    service = PomodoroService(db, clock=Clock())
+    window = QMainWindow()
+    widget = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "capture.wav"), audio_dir=tmp_path / "audio")
+    widget.time_label.setStyleSheet("font-size: 100px; font-weight: bold; padding: 18px;")
+    window.setCentralWidget(widget)
+    qtbot.addWidget(window)
+    window.resize(900, 600)
+    window.show()
+    qtbot.waitExposed(window)
+    original_size = window.size()
+    widget.start_button.click()
+    widget.secondary_group.click()
+    qtbot.waitUntil(lambda: widget.scroll_area.verticalScrollBar().maximum() > 0)
+    assert window.size() == original_size
+    assert window.minimumSizeHint().width() <= original_size.width()
+    assert widget.time_label.isVisible() and widget.pause_button.isVisible()
+    assert QFontMetrics(widget.time_label.font()).horizontalAdvance(widget.time_label.text()) <= widget.time_label.width() - 36
+    window.resize(500, 600)
+    qtbot.waitUntil(lambda: QFontMetrics(widget.time_label.font()).horizontalAdvance(widget.time_label.text())
+                    <= widget.time_label.width() - 36)
+    widget.cleanup()
+
+
 def test_session_notes_autosave_navigate_edit_and_reopen(qtbot, tmp_path):
     db = DBManager(str(tmp_path / "focus-notes.sqlite"))
     service = PomodoroService(db, clock=Clock())
