@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -152,6 +153,38 @@ class ProductivityRepository(RepositoryBase):
             return [_decode(row) for row in conn.execute(
                 "SELECT * FROM pomodoros ORDER BY started_at DESC,id DESC LIMIT ?", (int(limit),))]
 
+    def fetch_pomodoros_for_activity(self, start_date=None, end_date=None, tags=None, *, include_active=False, favorites_only=False):
+        """Return focus sessions by activity date and exact session tags."""
+        clauses = ["state IN ('completed','running','paused')" if include_active else "state='completed'"]
+        values = []
+        if favorites_only:
+            clauses.append("is_favorite=1")
+        activity_date = "substr(COALESCE(ended_at, started_at),1,10)"
+        if start_date:
+            clauses.append(f"{activity_date} >= ?")
+            values.append(str(start_date))
+        if end_date:
+            clauses.append(f"{activity_date} <= ?")
+            values.append(str(end_date))
+        selected_tags = normalize_tags(tags)
+        if selected_tags:
+            clauses.append("(" + " OR ".join(
+                "EXISTS (SELECT 1 FROM json_each(pomodoros.tags) WHERE lower(value)=lower(?))"
+                for _ in selected_tags) + ")")
+            values.extend(selected_tags)
+        with self.get_connection() as conn:
+            rows = conn.execute("SELECT * FROM pomodoros WHERE " + " AND ".join(clauses)
+                                + " ORDER BY COALESCE(ended_at, started_at) DESC, id DESC", values)
+            return [_decode(row) for row in rows]
+
+    def set_pomodoro_favorite(self, pomodoro_id, is_favorite):
+        """Persist the favorite status without changing the focus lifecycle."""
+        with self.get_connection() as conn:
+            cursor = conn.execute("UPDATE pomodoros SET is_favorite=? WHERE id=?",
+                                  (int(bool(is_favorite)), pomodoro_id))
+            conn.commit()
+            return cursor.rowcount == 1
+
     def fetch_active_pomodoro(self):
         with self.get_connection() as conn:
             return _decode(conn.execute("SELECT * FROM pomodoros WHERE state IN ('running','paused') LIMIT 1").fetchone())
@@ -171,6 +204,12 @@ class ProductivityRepository(RepositoryBase):
         values.append(pomodoro_id)
         with self.get_connection() as conn:
             conn.execute(f"UPDATE pomodoros SET {', '.join(fields)} WHERE id=?", values)
+            if title is not None or tags is not None:
+                conn.execute("""UPDATE timeline_events SET
+                                title_snapshot=COALESCE(?, title_snapshot),
+                                tags_snapshot=COALESCE(?, tags_snapshot)
+                                WHERE event_type='pomodoro' AND source_id=?""",
+                             (title, json.dumps(normalize_tags(tags)) if tags is not None else None, pomodoro_id))
             conn.commit()
 
     def complete_pomodoro(self, pomodoro_id, ended_at, elapsed_seconds, outcome):
@@ -261,7 +300,37 @@ class ProductivityRepository(RepositoryBase):
 
     def fetch_productivity_notes(self, pomodoro_id):
         with self.get_connection() as conn:
-            return [_decode(row) for row in conn.execute("SELECT * FROM productivity_notes WHERE pomodoro_id=? ORDER BY captured_at,id", (pomodoro_id,))]
+            return [_decode(row) for row in conn.execute("SELECT * FROM productivity_notes WHERE pomodoro_id IS ? ORDER BY captured_at,id", (pomodoro_id,))]
+
+    def next_productivity_note_title(self, pomodoro_id):
+        """Choose the next default title within a focus session or standalone notes."""
+        notes = self.fetch_productivity_notes(pomodoro_id)
+        numbers = [int(match.group(1)) for note in notes
+                   if (match := re.fullmatch(r"nota\s*#(\d+)", note["title"], re.IGNORECASE))]
+        return f"Nota #{max([len(notes), *numbers], default=0) + 1}"
+
+    def update_productivity_note(self, note_id, title, body, tags):
+        """Update a note and its timeline snapshot in the same transaction."""
+        title = str(title or "").strip()
+        if not title:
+            raise ValueError("A note requires a title")
+        tags_json = json.dumps(normalize_tags(tags))
+        with self.get_connection() as conn:
+            row = conn.execute("SELECT kind FROM productivity_notes WHERE id=?", (note_id,)).fetchone()
+            if row is None:
+                raise ValueError("Note not found")
+            if row["kind"] == "text" and not str(body or "").strip():
+                raise ValueError("A text note requires a body")
+            cursor = conn.execute("""UPDATE productivity_notes SET title=?,
+                                     body=CASE WHEN kind='text' THEN ? ELSE body END, tags=?, updated_at=?
+                                     WHERE id=?""",
+                                  (title, body, tags_json, now_iso(), note_id))
+            if cursor.rowcount != 1:
+                raise ValueError("Note not found")
+            conn.execute("""UPDATE timeline_events SET title_snapshot=?, tags_snapshot=?
+                            WHERE event_type=? AND source_id=?""",
+                         (title, tags_json, f"{row['kind']}_note", note_id))
+            conn.commit()
 
     def update_productivity_note_transcription(self, note_id, transcription):
         with self.get_connection() as conn:

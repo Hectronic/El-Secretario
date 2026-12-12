@@ -53,6 +53,8 @@ class TabLifecycleCoordinator:
                 if reply == QMessageBox.StandardButton.Save:
                     if hasattr(widget, "save_all_changes") and not widget.save_all_changes():
                         return
+        if hasattr(widget, "prepare_to_close") and not widget.prepare_to_close():
+            return
         if hasattr(widget, "cleanup"):
             try:
                 widget.cleanup()

@@ -1,5 +1,7 @@
 # Implementation Plan: Intuitive Settings With Full Control
 
+La preferencia `pomodoro/sound_enabled` y su cobertura Qt/QSettings se describen en el [plan de SPEC-034](../034-pomodoro-timeline/plan.md), REQ-034.9. Está activada por defecto y afecta al siguiente aviso.
+
 **Branch**: `037-settings-experience` | **Status**: Implemented
 
 ## Delivery Outline

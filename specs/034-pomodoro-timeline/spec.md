@@ -56,10 +56,10 @@ timeline, so I can reconstruct what I worked on and open the related material.
   ID, title, tags, started/ended timestamps, planned and actual durations,
   outcome, and links to attached notes. Breaks are visible only when the user
   enables “show breaks”; they never count as completed focus time.
-- **FR-005**: A text note has a required non-empty title, body, timestamps,
+- **FR-005**: A text note has a non-empty stored title, body, timestamps,
   optional tags, and an optional Pomodoro link. It can be created during or
   outside a timer. Saving it must not stop or reset an active timer.
-- **FR-006**: An audio note has a required title, captured-at timestamp, duration,
+- **FR-006**: An audio note has a stored title, captured-at timestamp, duration,
   optional tags, and a durable local-audio reference. It can be captured during
   or outside a timer; stopping/cancelling its capture must not affect the
   Pomodoro lifecycle.
@@ -203,6 +203,20 @@ the project’s existing safe-delete policy. No audio bytes are stored in SQLite
 ## Living implementation reference
 
 Reviewed: 2026-10-22. Ciclo de foco, descansos y notas; cronología compartida ampliada por 039.
+
+## Notas sin interrumpir el foco (REQ-034.1)
+
+La vista Pomodoro muestra el editor y la lista de notas de la sesión junto al temporizador. El usuario escribe sin indicar título; tras una breve pausa se guarda automáticamente y se asigna `Nota #1`, `Nota #2` y sucesivos dentro de esa sesión. Las notas independientes utilizan su propia secuencia; las notas de texto y audio comparten la numeración. Se puede crear otra nota, seleccionar una existente, editar título y etiquetas, editar el contenido de texto y guardar inmediatamente con Ctrl+Intro. Las notas de audio muestran su transcripción en modo de lectura y conservan la reproducción en la cronología. Al cambiar de nota o cerrar la pestaña se guarda primero el borrador; si falla, permanece visible con el error. La edición actualiza atómicamente la nota y su entrada de cronología. El botón de grabación está siempre disponible en las notas, sin desplegar opciones; asigna un título automático editable después. El título de sesión está visible y se guarda al editarlo, incluso si la sesión acaba durante la edición. Estas acciones no cambian el estado del temporizador (REQ-034.5).
+
+Configuración y descansos se abren mediante un botón con flecha de expansión, accesible con teclado; no se presenta como casilla de selección (REQ-034.2). La grabación de audio se ha trasladado a las acciones visibles de notas (REQ-034.5).
+
+La zona central de configuración y notas se desplaza verticalmente cuando su contenido no cabe, sin aumentar la altura de la ventana; el temporizador y sus controles esenciales permanecen visibles. El texto del reloj se ajusta al ancho disponible sin imponer un ancho mínimo creciente al cambiar de estado (REQ-034.3, REQ-034.10).
+
+Las acciones de crear, grabar y guardar notas se agrupan en una barra compacta con colores y esquinas redondeadas coherentes con Inicio. La grabación cambia a un estado rojo y muestra la acción de cancelar mientras está activa; los botones conservan texto y foco de teclado (REQ-034.8).
+
+Al llegar a cero un intervalo de concentración o un descanso corto o largo, suena una vez un aviso local, diferenciado entre concentración y descanso. Finalizar anticipadamente o cancelar no reproduce el aviso. La preferencia `pomodoro/sound_enabled`, activada por defecto, permite silenciarlo independientemente de las notificaciones de bandeja. Si el sonido no está disponible se intenta el aviso del sistema y la finalización del temporizador continúa (REQ-034.9).
+
+El historial lateral incluye Pomodoros activos y completados, ordenados junto a los demás elementos y sujetos a los filtros de fecha, semana y etiquetas. La estrella de cada sesión se guarda de forma persistente y el filtro de favoritos la incluye. La papelera pide confirmación, conserva las notas como independientes y cierra su detalle; está deshabilitada durante una sesión activa o pausada. Los borradores se guardan antes del borrado y, si el guardado falla, se conserva la sesión. Un Pomodoro activo abre su temporizador y uno completado abre su detalle en una pestaña reutilizable. La barra se actualiza al cambiar el estado de la sesión (REQ-034.4, REQ-034.6, REQ-034.7).
 
 - Owner: [src/app/pomodoro](../../src/app/pomodoro).
 - Existing coverage: [tests/integration/test_pomodoro_timeline_flow.py](../../tests/integration/test_pomodoro_timeline_flow.py); execution results and remaining validation belong in `plan.md`.

@@ -87,8 +87,8 @@ class PomodoroService:
 
     def update_metadata(self, title, tags):
         self._require_ready()
-        if self.state not in ("running", "paused") or not str(title).strip():
-            raise ValueError("An active session and title are required")
+        if self.state not in ("running", "paused", "completed") or not str(title).strip():
+            raise ValueError("A session and title are required")
         self.db.update_pomodoro(self.pomodoro_id, title=title.strip(), tags=tags)
         self._session = self.db.fetch_pomodoro(self.pomodoro_id)
 
@@ -134,6 +134,18 @@ class PomodoroService:
         if self.state == "running" and not self.recovery_required:
             self.db.update_pomodoro(self.pomodoro_id, elapsed_seconds=min(self.elapsed_seconds, self.planned_seconds),
                                     run_started_at=self.clock.now())
+
+    def forget_deleted(self, pomodoro_id):
+        """Clear a completed session after its persisted record is deleted."""
+        if self.pomodoro_id != pomodoro_id or self.state in ("running", "paused"):
+            return False
+        self.pomodoro_id = None
+        self._session = None
+        self._run_anchor = None
+        self._elapsed_before_run = 0.0
+        self.state = "idle"
+        self.recovery_required = False
+        return True
 
     def confirm_recovery(self, choice):
         if not self.recovery_required or choice not in ("complete", "discard", "resume"):

@@ -47,6 +47,8 @@ Inventario vivo revisado el 2026-10-22 sobre esta rama. Cada spec enlazada manti
 
 ## Límites y pendientes conocidos
 
+- [034: Pomodoro](034-pomodoro-timeline/spec.md): título de sesión visible y notas con guardado automático y acciones agrupadas de colores, incluida grabación de audio directa. La concentración y los descansos emiten sonidos configurables al agotarse el tiempo. Configuración y notas se desplazan en la sección central; el reloj adapta su texto al ancho disponible. Las sesiones figuran en el historial lateral con favoritos y borrado confirmado, se abren en pestañas y las completadas se incluyen al generar el resumen diario. Pendiente comprobar audio, experiencia visual y teclado en escritorios nativos.
+
 - 038: las pruebas automatizadas registradas cubren Ubuntu, macOS y Windows; siguen pendientes las comprobaciones manuales de apariencia y foco de la bandeja nativa. Véase su plan.
 - 039: revisión automatizada en Linux/offscreen; no sustituye una comprobación visual nativa en los tres sistemas. La cronología compone las fuentes al leer; para historiales grandes queda pendiente medir el coste de paginación antes de optimizar.
 - 016, 032 y 033: los tiempos y consumos de escenarios históricos son objetivos o mediciones de un host concreto. No garantizan latencia de 50 ms, RSS inferior a 150 MB ni VRAM cero en cualquier equipo.

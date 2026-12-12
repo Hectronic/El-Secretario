@@ -1,7 +1,7 @@
 from pathlib import Path
 from datetime import datetime, timezone
 
-from PyQt6.QtCore import QDate, Qt, QTimer
+from PyQt6.QtCore import QDate, QPoint, QSettings, Qt, QTimer
 from PyQt6.QtWidgets import QComboBox, QMainWindow, QTabWidget
 
 from src.app.pomodoro.service import PomodoroService
@@ -66,7 +66,6 @@ def test_focus_notes_and_timeline_cross_real_sqlite_qt_boundaries(qtbot, tmp_pat
     widget.note_title.setText("Outline")
     widget.note_body.setPlainText("Draft the outline")
     widget.save_note_button.click()
-    widget.note_title.setText("Idea aloud")
     widget.audio_button.click()
     widget.audio_button.click()
     assert widget.audio.active is False
@@ -99,7 +98,7 @@ def test_timer_first_view_starts_with_valid_default_title_and_collapsed_details(
                             audio_dir=tmp_path / "audio")
     qtbot.addWidget(widget)
     assert widget.secondary_group.isChecked() is False
-    assert widget.title_input.isHidden() or not widget.title_input.isVisibleTo(widget)
+    assert widget.title_input.isVisibleTo(widget)
     widget.secondary_group.setChecked(True)
     assert widget.title_input.isVisibleTo(widget)
     widget.secondary_group.setChecked(False)
@@ -107,6 +106,208 @@ def test_timer_first_view_starts_with_valid_default_title_and_collapsed_details(
     widget.start_button.click()
     assert service.state == "running"
     assert db.fetch_active_pomodoro()["title"] == pomodoro_labels()["quick_focus"]
+
+
+def test_pomodoro_disclosures_use_arrow_buttons_and_keyboard(qtbot, tmp_path):
+    from PyQt6.QtWidgets import QToolButton
+
+    db = DBManager(str(tmp_path / "disclosures.sqlite"))
+    widget = PomodoroWidget(PomodoroService(db, clock=Clock()), db,
+                            recorder=Recorder(tmp_path / "capture.wav"), audio_dir=tmp_path / "audio")
+    qtbot.addWidget(widget)
+    widget.show()
+    for button, content in ((widget.secondary_group, widget.secondary_content),):
+        assert isinstance(button, QToolButton)
+        assert button.arrowType() == Qt.ArrowType.RightArrow
+        assert not content.isVisible()
+        button.setFocus()
+        qtbot.keyClick(button, Qt.Key.Key_Space)
+        assert button.arrowType() == Qt.ArrowType.DownArrow
+        assert content.isVisible()
+        qtbot.keyClick(button, Qt.Key.Key_Space)
+        assert button.arrowType() == Qt.ArrowType.RightArrow
+        assert not content.isVisible()
+    widget.cleanup()
+
+
+def test_visible_title_autosaves_and_audio_is_available_from_notes(qtbot, tmp_path):
+    from src.ui.pomodoro.note_styles import AUDIO_NOTE_STYLE, AUDIO_RECORDING_STYLE
+
+    db = DBManager(str(tmp_path / "direct-controls.sqlite"))
+    service = PomodoroService(db, clock=Clock())
+    widget = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "voice.wav"), audio_dir=tmp_path / "audio")
+    qtbot.addWidget(widget)
+    widget.show()
+    assert widget.title_input.isVisible()
+    assert widget.audio_button.isVisible()
+    assert widget.new_note_button.parentWidget() is widget.note_actions
+    assert widget.save_note_button.parentWidget() is widget.note_actions
+    assert widget.audio_button.parentWidget() is widget.note_actions
+    assert widget.audio_button.styleSheet() == AUDIO_NOTE_STYLE
+    assert not widget.secondary_group.isChecked()
+    widget.start_button.click()
+    widget.title_input.setFocus()
+    widget.title_input.selectAll()
+    qtbot.keyClicks(widget.title_input, "Write report")
+    qtbot.waitUntil(lambda: db.fetch_pomodoro(service.pomodoro_id)["title"] == "Write report", timeout=3000)
+    widget.audio_button.click()
+    assert widget.cancel_audio_button.isVisible()
+    assert widget.audio_button.styleSheet() == AUDIO_RECORDING_STYLE
+    assert service.state == "running"
+    widget.audio_button.click()
+    assert not widget.cancel_audio_button.isVisible()
+    assert widget.audio_button.styleSheet() == AUDIO_NOTE_STYLE
+    assert db.fetch_productivity_notes(service.pomodoro_id)[0]["title"] == "Nota #1"
+    assert widget.notes_list.count() == 1
+    assert service.state == "running"
+    widget.finish_button.click()
+    widget.title_input.setFocus()
+    widget.title_input.selectAll()
+    qtbot.keyClicks(widget.title_input, "Final report")
+    qtbot.waitUntil(lambda: db.fetch_pomodoro(service.pomodoro_id)["title"] == "Final report", timeout=3000)
+    assert next(event for event in db.fetch_timeline() if event["event_type"] == "pomodoro")["title_snapshot"] == "Final report"
+    widget.cleanup()
+
+
+def test_expanded_pomodoro_options_scroll_without_resizing_window(qtbot, tmp_path):
+    db = DBManager(str(tmp_path / "scroll.sqlite"))
+    service = PomodoroService(db, clock=Clock())
+    window = QMainWindow()
+    widget = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "capture.wav"), audio_dir=tmp_path / "audio")
+    window.setCentralWidget(widget)
+    qtbot.addWidget(window)
+    window.resize(900, 600)
+    window.show()
+    qtbot.waitExposed(window)
+    original_size = window.size()
+    widget.start_button.click()
+    widget.secondary_group.click()
+    qtbot.waitUntil(lambda: widget.scroll_area.verticalScrollBar().maximum() > 0)
+    assert window.size() == original_size
+    assert widget.time_label.isVisible()
+    assert widget.pause_button.isVisible()
+    scrollbar = widget.scroll_area.verticalScrollBar()
+    scrollbar.setValue(scrollbar.maximum())
+    qtbot.waitUntil(lambda: scrollbar.value() > 0)
+    viewport = widget.scroll_area.viewport()
+    note_status_pos = widget.note_status.mapTo(viewport, QPoint(0, 0))
+    assert 0 <= note_status_pos.y() < viewport.height()
+    assert widget.note_status.isVisible()
+    assert service.state == "running"
+    widget.cleanup()
+
+
+def test_pomodoro_timer_text_does_not_widen_window_with_large_font(qtbot, tmp_path):
+    from PyQt6.QtGui import QFontMetrics
+
+    db = DBManager(str(tmp_path / "large-timer.sqlite"))
+    service = PomodoroService(db, clock=Clock())
+    window = QMainWindow()
+    widget = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "capture.wav"), audio_dir=tmp_path / "audio")
+    widget.time_label.setStyleSheet("font-size: 100px; font-weight: bold; padding: 18px;")
+    window.setCentralWidget(widget)
+    qtbot.addWidget(window)
+    window.resize(900, 600)
+    window.show()
+    qtbot.waitExposed(window)
+    original_size = window.size()
+    widget.start_button.click()
+    widget.secondary_group.click()
+    qtbot.waitUntil(lambda: widget.scroll_area.verticalScrollBar().maximum() > 0)
+    assert window.size() == original_size
+    assert window.minimumSizeHint().width() <= original_size.width()
+    assert widget.time_label.isVisible() and widget.pause_button.isVisible()
+    assert QFontMetrics(widget.time_label.font()).horizontalAdvance(widget.time_label.text()) <= widget.time_label.width() - 36
+    window.resize(500, 600)
+    qtbot.waitUntil(lambda: QFontMetrics(widget.time_label.font()).horizontalAdvance(widget.time_label.text())
+                    <= widget.time_label.width() - 36)
+    widget.cleanup()
+
+
+def test_session_notes_autosave_navigate_edit_and_reopen(qtbot, tmp_path):
+    db = DBManager(str(tmp_path / "focus-notes.sqlite"))
+    service = PomodoroService(db, clock=Clock())
+    widget = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "capture.wav"), audio_dir=tmp_path / "audio")
+    qtbot.addWidget(widget)
+    widget.start_button.click()
+    session_id = service.pomodoro_id
+    assert widget.notes_list.isVisibleTo(widget)
+    widget.note_body.setPlainText("First thought")
+    qtbot.waitUntil(lambda: len(db.fetch_productivity_notes(session_id)) == 1, timeout=3000)
+    first = db.fetch_productivity_notes(session_id)[0]
+    assert first["title"] == "Nota #1"
+    widget.new_note_button.click()
+    widget.note_body.setPlainText("Second thought")
+    widget.save_note_button.click()
+    assert db.fetch_productivity_notes(session_id)[1]["title"] == "Nota #2"
+    widget.notes_list.setCurrentRow(0)
+    assert widget.note_body.toPlainText() == "First thought"
+    widget.note_title.setText("Decision")
+    widget.note_body.setPlainText("Updated decision")
+    widget.notes_list.setCurrentRow(1)
+    assert db.fetch_productivity_note(first["id"])["body"] == "Updated decision"
+    assert any(event["title_snapshot"] == "Decision" for event in db.fetch_timeline())
+    assert db.search_activity_sources("Updated decision")
+    assert service.state == "running"
+    widget.cleanup()
+    reopened = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "other.wav"), audio_dir=tmp_path / "audio")
+    qtbot.addWidget(reopened)
+    assert [reopened.notes_list.item(i).text() for i in range(reopened.notes_list.count())] == ["Decision", "Nota #2"]
+    reopened.notes_list.setCurrentRow(0)
+    assert reopened.note_body.toPlainText() == "Updated decision"
+    reopened.cleanup()
+
+
+def test_note_save_failure_keeps_draft_when_switching(qtbot, tmp_path, monkeypatch):
+    from src.ui.main_window.tab_lifecycle import TabLifecycleCoordinator
+
+    db = DBManager(str(tmp_path / "note-error.sqlite"))
+    service = PomodoroService(db, clock=Clock())
+    service.start("Focus", "", 60)
+    db.create_productivity_note("text", "Existing", [], body="Saved", pomodoro_id=service.pomodoro_id)
+    widget = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "capture.wav"), audio_dir=tmp_path / "audio")
+    qtbot.addWidget(widget)
+    widget.note_body.setPlainText("Unsaved thought")
+    monkeypatch.setattr(db, "create_productivity_note", lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("disk full")))
+    widget.notes_list.setCurrentRow(0)
+    assert widget.note_body.toPlainText() == "Unsaved thought"
+    assert "disk full" in widget.note_status.text()
+    assert service.state == "running"
+    tabs = QTabWidget()
+    qtbot.addWidget(tabs)
+    tabs.addTab(widget, "Focus")
+    window = SimpleNamespace(central_tabs=tabs, _sync_chat_context_section=lambda: None)
+    TabLifecycleCoordinator(window).close_tab(0)
+    assert tabs.count() == 1
+    assert widget.note_body.toPlainText() == "Unsaved thought"
+    widget._note_dirty = False
+    widget.cleanup()
+
+
+def test_untitled_audio_note_is_named_without_changing_text_note(qtbot, tmp_path):
+    db = DBManager(str(tmp_path / "audio-default.sqlite"))
+    service = PomodoroService(db, clock=Clock())
+    service.start("Focus", "", 60)
+    widget = PomodoroWidget(service, db, recorder=Recorder(tmp_path / "voice.wav"), audio_dir=tmp_path / "audio")
+    qtbot.addWidget(widget)
+    widget.note_body.setPlainText("Written thought")
+    widget.save_note_button.click()
+    widget.audio_button.click()
+    widget.audio_button.click()
+    notes = db.fetch_productivity_notes(service.pomodoro_id)
+    assert [(note["kind"], note["title"]) for note in notes] == [("text", "Nota #1"), ("audio", "Nota #2")]
+    assert widget.note_body.toPlainText() == "Written thought"
+    widget.notes_list.setCurrentRow(1)
+    assert widget.note_body.isReadOnly()
+    widget.note_title.setText("Voice idea")
+    widget.save_note_button.click()
+    assert db.fetch_productivity_note(notes[1]["id"])["title"] == "Voice idea"
+    assert db.fetch_productivity_note(notes[1]["id"])["audio_ref"] == notes[1]["audio_ref"]
+    assert any(event["title_snapshot"] == "Voice idea" for event in db.fetch_timeline())
+    widget.new_note_button.click()
+    assert not widget.note_body.isReadOnly()
+    assert service.state == "running"
+    widget.cleanup()
 
 
 def test_timeline_week_and_note_tag_filters(qtbot, tmp_path):
@@ -254,6 +455,104 @@ def test_window_coordinator_keeps_timer_after_tab_closes_and_reports_completion(
     coordinator.cleanup()
 
 
+def test_interval_sounds_follow_real_timer_signals_and_settings(qtbot, tmp_path, monkeypatch):
+    class Alerts:
+        def __init__(self, _parent): self.played = []
+        def play(self, kind): self.played.append(kind)
+
+    monkeypatch.setattr("src.ui.main_window.productivity.PomodoroAlerts", Alerts)
+    db = DBManager(str(tmp_path / "sounds.sqlite"))
+    window = QMainWindow()
+    qtbot.addWidget(window)
+    window.db = db
+    window.central_tabs = QTabWidget(window)
+    window.setCentralWidget(window.central_tabs)
+    window.tag_filter_combo = QComboBox()
+    window.tag_filter_combo.addItem("All")
+    window.current_week_monday = None
+    window.current_date_filter = None
+    window.recorder = SimpleNamespace(is_recording=False)
+    window.handle_status_message = lambda _message: None
+    window.system_tray_manager = None
+    coordinator = ProductivityCoordinator(window)
+    coordinator.timer.stop()
+    coordinator.settings = QSettings(str(tmp_path / "sounds.ini"), QSettings.Format.IniFormat)
+    clock = Clock()
+    coordinator.service.clock = clock
+    coordinator.break_service.clock = clock
+    try:
+        coordinator.service.start("Focus", [], 1)
+        coordinator.service.pause()
+        clock.elapsed += 2
+        coordinator.timer.timeout.emit()
+        assert coordinator.alerts.played == []
+        coordinator.service.resume()
+        clock.elapsed += 1
+        coordinator.timer.timeout.emit()
+        coordinator.timer.timeout.emit()
+        assert coordinator.alerts.played == ["focus"]
+        assert db.fetch_pomodoro(coordinator.service.pomodoro_id)["state"] == "completed"
+        for kind in ("short", "long"):
+            coordinator.break_service.start(kind, 1)
+            clock.elapsed += 1
+            coordinator.timer.timeout.emit()
+            coordinator.timer.timeout.emit()
+        assert coordinator.alerts.played == ["focus", "break", "break"]
+        coordinator.settings.setValue("pomodoro/sound_enabled", False)
+        coordinator.service.start("Silent", [], 1)
+        clock.elapsed += 1
+        coordinator.timer.timeout.emit()
+        assert coordinator.alerts.played == ["focus", "break", "break"]
+        coordinator.settings.setValue("pomodoro/sound_enabled", True)
+        coordinator.service.start("Early", [], 60)
+        coordinator.service.finish()
+        coordinator.timer.timeout.emit()
+        coordinator.break_service.start("short", 60)
+        coordinator.break_service.finish()
+        coordinator.timer.timeout.emit()
+        coordinator.break_service.start("long", 60)
+        coordinator.break_service.cancel()
+        coordinator.timer.timeout.emit()
+        assert coordinator.alerts.played == ["focus", "break", "break"]
+    finally:
+        coordinator.cleanup()
+
+
+def test_sound_failure_does_not_interrupt_timer_completion(qtbot, tmp_path, monkeypatch):
+    class BrokenAlerts:
+        def __init__(self, _parent): pass
+        def play(self, _kind): raise RuntimeError("no output device")
+
+    monkeypatch.setattr("src.ui.main_window.productivity.PomodoroAlerts", BrokenAlerts)
+    db = DBManager(str(tmp_path / "sound-error.sqlite"))
+    window = QMainWindow()
+    qtbot.addWidget(window)
+    window.db = db
+    window.central_tabs = QTabWidget(window)
+    window.tag_filter_combo = QComboBox()
+    window.tag_filter_combo.addItem("All")
+    window.recorder = SimpleNamespace(is_recording=False)
+    window.handle_status_message = lambda _message: None
+    window.system_tray_manager = None
+    coordinator = ProductivityCoordinator(window)
+    coordinator.timer.stop()
+    coordinator.settings = QSettings(str(tmp_path / "sound-error.ini"), QSettings.Format.IniFormat)
+    clock = Clock()
+    coordinator.service.clock = clock
+    coordinator.break_service.clock = clock
+    try:
+        coordinator.service.start("Focus", [], 1)
+        clock.elapsed += 1
+        coordinator.timer.timeout.emit()
+        assert db.fetch_pomodoro(coordinator.service.pomodoro_id)["state"] == "completed"
+        coordinator.break_service.start("short", 1)
+        clock.elapsed += 1
+        coordinator.timer.timeout.emit()
+        assert db.fetch_break(coordinator.break_service.break_id)["state"] == "completed"
+    finally:
+        coordinator.cleanup()
+
+
 def test_cancelling_audio_note_does_not_cancel_focus(qtbot, tmp_path):
     db = DBManager(str(tmp_path / "cancel-audio.sqlite"))
     service = PomodoroService(db, clock=Clock())
@@ -263,7 +562,6 @@ def test_cancelling_audio_note_does_not_cancel_focus(qtbot, tmp_path):
     widget.secondary_group.setChecked(True)
     widget.title_input.setText("Focus")
     widget.start_button.click()
-    widget.note_title.setText("Discard me")
     widget.audio_button.click()
     assert widget.cancel_audio_button.isEnabled()
     widget.cancel_audio_button.click()
@@ -316,7 +614,6 @@ def test_opt_in_audio_transcription_updates_saved_note(qtbot, tmp_path, monkeypa
                             recorder=Recorder(tmp_path / "voice.wav"), audio_dir=tmp_path / "audio")
     qtbot.addWidget(widget)
     widget.secondary_group.setChecked(True)
-    widget.note_title.setText("Voice note")
     widget.transcribe_audio.setChecked(True)
     widget.audio_button.click()
     widget.audio_button.click()

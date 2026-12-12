@@ -7,6 +7,8 @@ block_cipher = None
 
 # Recolectar datos de librerías de IA y UI
 datas = [('logo.png', '.')]
+datas += [('resources/sounds/pomodoro_focus.wav', 'resources/sounds'),
+          ('resources/sounds/pomodoro_break.wav', 'resources/sounds')]
 datas += collect_data_files('faster_whisper')
 datas += collect_data_files('pyannote.audio')
 datas += collect_data_files('torch')

@@ -45,6 +45,13 @@ class HistoryTagsActionsCoordinator:
                 self.window.open_note_tab(data["id"])
             return
 
+        if item_type == "pomodoro":
+            open_action = menu.addAction("Open")
+            chosen = menu.exec(self.window.history_list.viewport().mapToGlobal(point))
+            if chosen == open_action:
+                self.window.on_history_item_clicked(item)
+            return
+
         open_action = menu.addAction("Open")
         chosen = menu.exec(self.window.history_list.viewport().mapToGlobal(point))
         if chosen == open_action:

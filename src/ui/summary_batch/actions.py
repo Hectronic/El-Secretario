@@ -47,7 +47,9 @@ def enqueue_missing_summaries(db, task_queue, options):
                 accepted += 1
     if options.include_daily:
         for date in db.get_dates_without_summary(exclude_today=options.exclude_today):
-            if db.fetch_by_dates([date], None) and task_queue.enqueue_daily_summary(
+            fetch_focus = getattr(db, "fetch_pomodoros_for_activity", None)
+            has_focus = callable(fetch_focus) and bool(fetch_focus(date, date))
+            if (db.fetch_by_dates([date], None) or has_focus) and task_queue.enqueue_daily_summary(
                 {"date": date, "tags_filter": "", "source": "batch_summary"}
             ):
                 accepted += 1

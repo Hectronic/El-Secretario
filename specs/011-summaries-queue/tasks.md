@@ -1,5 +1,7 @@
 # Tasks: Summaries and Queueing
 
+- [x] T011 Incorporar Pomodoros completados y sus notas a los resúmenes diarios y a la detección de días pendientes.
+
 - [x] T001 Implement summary planning, provider invocation, and persistence.
 - [x] T002 Implement queue admission, execution, completion, and UI status.
 - [x] T003 Add generation and queue lifecycle integration coverage.

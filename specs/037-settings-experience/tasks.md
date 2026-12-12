@@ -1,5 +1,7 @@
 # Tasks: Intuitive Settings With Full Control
 
+- [x] T021 Incorporar al catálogo y al panel de productividad la preferencia de sonidos de Pomodoro.
+
 - [x] T001 Inventory all settings, keys, defaults, owners, and apply timing in `inventory.md`.
 - [x] T002 Add characterization tests for existing load/save and consumer paths.
 - [x] T003 Implement category navigation, search descriptors, and Basic/Advanced mode.

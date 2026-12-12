@@ -48,7 +48,9 @@ def test_saved_stt_preferences_reach_next_job_and_rag_signal_uses_persisted_conf
     widget.audio_panel.compute_combo.setCurrentText("float16")
     widget.audio_panel.force_cpu_check.setChecked(True)
     widget.productivity_panel.focus_minutes.setValue(40)
+    widget.productivity_panel.sound_enabled.setChecked(False)
     assert widget.save_settings() is True
+    assert settings.value("pomodoro/sound_enabled", True, type=bool) is False
 
     runtime = build_direct_transcription_config(
         settings=settings,

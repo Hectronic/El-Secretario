@@ -16,7 +16,10 @@ def test_productivity_settings_panel_loads_and_stages_all_pomodoro_preferences(q
     assert panel.short_break_minutes.value() == 8
     assert panel.long_break_minutes.value() == 18
     assert panel.tray_notifications.isChecked() is False
+    assert panel.sound_enabled.isChecked() is True
 
     panel.focus_minutes.setValue(30)
+    panel.sound_enabled.setChecked(False)
     panel.save()
     assert settings.value("pomodoro/focus_minutes", type=int) == 30
+    assert settings.value("pomodoro/sound_enabled", type=bool) is False

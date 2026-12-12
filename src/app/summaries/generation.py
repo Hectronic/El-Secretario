@@ -5,11 +5,11 @@ from datetime import datetime, timedelta
 from typing import Callable, Iterable, Optional
 
 
-DEFAULT_DAILY_PROMPT = """As an expert assistant, provide a concise and structured daily summary based on the following recording summaries from today.
+DEFAULT_DAILY_PROMPT = """As an expert assistant, provide a concise and structured daily summary based on the following activities from today.
 Group key information by topic, highlight important decisions, and list any pending action items.
 The summary MUST be written in {language}.
 
-Meeting Summaries:
+Activities:
 {text}"""
 
 DEFAULT_WEEKLY_PROMPT = """As an expert assistant, provide a comprehensive and professional weekly summary based on the following recording content from this week.
@@ -87,6 +87,8 @@ class SummaryGenerationService:
                 on_recording_summary_completed,
                 on_retry,
             )
+            if options.generate_daily and not is_cancelled():
+                generated.extend(self._pomodoro_items(date, tags))
             if self._should_generate_daily(date, options, generated, processed):
                 summary = self._generate(
                     "daily_summary", date, prompts["daily"].replace("{text}", "\n\n".join(generated))
@@ -189,6 +191,24 @@ class SummaryGenerationService:
             and generated
             and not (options.exclude_today and is_today)
         )
+
+    def _pomodoro_items(self, date, tags):
+        fetch = getattr(self.db, "fetch_pomodoros_for_activity", None)
+        if not callable(fetch):
+            return []
+        result = []
+        for session in fetch(date, date, tags):
+            notes = self.db.fetch_productivity_notes(session["id"])
+            parts = [f"Pomodoro: {session['title']}",
+                     f"Focused seconds: {int(session.get('elapsed_seconds') or 0)}"]
+            for note in notes:
+                content = note.get("body") if note.get("kind") == "text" else note.get("transcription")
+                if content and content.strip():
+                    parts.append(f"Note: {note['title']}\n{content.strip()}")
+                elif note.get("kind") == "audio":
+                    parts.append(f"Audio note: {note['title']} (not transcribed)")
+            result.append("\n".join(parts))
+        return result
 
     def _generate(self, operation, target, prompt, on_retry):
         return self.generate_content(

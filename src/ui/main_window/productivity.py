@@ -16,6 +16,8 @@ from src.ui.meetings.reminder_dialog import MeetingReminderDialog
 from src.ui.meetings.scheduler_runtime import MeetingSchedulerRuntime
 from src.ui.meetings.widget import RecurringMeetingsWidget
 from src.ui.pomodoro.widget import PomodoroWidget
+from src.ui.pomodoro.detail import PomodoroDetailWidget
+from src.ui.pomodoro.alerts import PomodoroAlerts
 from src.ui.timeline.widget import TimelineWidget
 from src.ui.recording_in_progress_widget import RecordingInProgressWidget
 from src.ui.welcome.pomodoro_labels import pomodoro_labels
@@ -25,6 +27,7 @@ class ProductivityCoordinator:
     def __init__(self, window):
         self.window = window
         self.settings = QSettings("Hectronic", "Secretario")
+        self.alerts = PomodoroAlerts(window)
         self.service = PomodoroService(window.db, notify=self._notify)
         self.break_service = BreakService(window.db)
         self.meeting_scheduler = MeetingScheduler(window.db.meetings)
@@ -72,8 +75,10 @@ class ProductivityCoordinator:
         focus_finished = False
         if not self.service.recovery_required and self.service.tick():
             focus_finished = True
+            self._play_interval_sound("focus")
             self.refresh_views()
         if not self.break_service.recovery_required and self.break_service.tick():
+            self._play_interval_sound("break")
             self._notify("Break complete", "Time to return to focus")
             self.refresh_views()
         for index in range(self.window.central_tabs.count()):
@@ -92,6 +97,14 @@ class ProductivityCoordinator:
                 manager.refresh_menu()
 
         self.refresh_welcome_pomodoro()
+
+    def _play_interval_sound(self, kind):
+        if not self.settings.value("pomodoro/sound_enabled", True, type=bool):
+            return
+        try:
+            self.alerts.play(kind)
+        except Exception:
+            logging.exception("Pomodoro completion sound failed")
 
     def refresh_welcome_pomodoro(self):
         welcome = getattr(self.window, "welcome_widget", None)
@@ -129,6 +142,9 @@ class ProductivityCoordinator:
 
     def refresh_views(self):
         self.refresh_welcome_pomodoro()
+        reload_sidebar = getattr(self.window, "request_sidebar_reload", None)
+        if callable(reload_sidebar):
+            reload_sidebar(include_history=True)
         refresh_tags = getattr(self.window, "refresh_tag_filter", None)
         if callable(refresh_tags):
             refresh_tags()
@@ -137,6 +153,8 @@ class ProductivityCoordinator:
             if isinstance(widget, TimelineWidget):
                 widget.refresh()
             elif isinstance(widget, PomodoroWidget):
+                widget.refresh()
+            elif isinstance(widget, PomodoroDetailWidget):
                 widget.refresh()
             elif isinstance(widget, RecurringMeetingsWidget):
                 widget.refresh()
@@ -297,18 +315,20 @@ class ProductivityCoordinator:
             pomodoro = self.window.db.fetch_pomodoro(source_id)
             if not pomodoro:
                 return
-            dialog = QDialog(self.window)
-            dialog.setWindowTitle(pomodoro["title"])
-            layout = QVBoxLayout(dialog)
-            layout.addWidget(QLabel(f"{pomodoro['state']} · {int(pomodoro['elapsed_seconds'])} seconds focused"))
-            for note in self.window.db.fetch_productivity_notes(source_id):
-                button = QPushButton(f"{note['kind']}: {note['title']}")
-                button.clicked.connect(lambda _checked=False, note_id=note["id"]: self.open_source(f"{note['kind']}_note", note_id))
-                layout.addWidget(button)
-            delete_button = QPushButton("Delete Pomodoro")
-            delete_button.clicked.connect(lambda: self._delete_pomodoro(pomodoro, dialog))
-            layout.addWidget(delete_button)
-            dialog.exec()
+            if pomodoro["state"] in ("running", "paused"):
+                self.open_pomodoro()
+                return
+            tabs = self.window.central_tabs
+            for index in range(tabs.count()):
+                existing = tabs.widget(index)
+                if isinstance(existing, PomodoroDetailWidget) and existing.pomodoro_id == int(source_id):
+                    existing.refresh()
+                    tabs.setCurrentIndex(index)
+                    return
+            detail = PomodoroDetailWidget(self.window.db, source_id, self.window)
+            detail.note_requested.connect(self.open_source)
+            detail.delete_requested.connect(self.delete_pomodoro)
+            tabs.setCurrentIndex(tabs.addTab(detail, f"⏱ {pomodoro['title']}"))
             return
         if event_type not in ("text_note", "audio_note"):
             return
@@ -362,14 +382,35 @@ class ProductivityCoordinator:
         dialog.accept()
         self.refresh_views()
 
-    def _delete_pomodoro(self, pomodoro, dialog):
-        answer = QMessageBox.question(dialog, "Delete Pomodoro", f"Delete '{pomodoro['title']}'? Saved notes remain.",
+    def delete_pomodoro(self, pomodoro_id):
+        pomodoro = self.window.db.fetch_pomodoro(pomodoro_id)
+        if not pomodoro:
+            return False
+        if pomodoro["state"] in ("running", "paused"):
+            self.window.handle_status_message("Finish or cancel the active Pomodoro before deleting it.")
+            return False
+        answer = QMessageBox.question(self.window, "Delete Pomodoro", f"Delete '{pomodoro['title']}'? Saved notes remain.",
                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if answer != QMessageBox.StandardButton.Yes:
-            return
+            return False
+        if self.service.pomodoro_id == int(pomodoro_id):
+            for index in range(self.window.central_tabs.count()):
+                widget = self.window.central_tabs.widget(index)
+                if isinstance(widget, PomodoroWidget) and not widget.prepare_to_close():
+                    return False
         self.window.db.delete_pomodoro(pomodoro["id"])
-        dialog.accept()
+        self.service.forget_deleted(int(pomodoro_id))
+        for index in reversed(range(self.window.central_tabs.count())):
+            detail = self.window.central_tabs.widget(index)
+            if isinstance(detail, PomodoroDetailWidget) and detail.pomodoro_id == int(pomodoro_id):
+                close_tab = getattr(self.window, "close_tab", None)
+                if callable(close_tab):
+                    close_tab(index)
+                else:
+                    self.window.central_tabs.removeTab(index)
+                    detail.deleteLater()
         self.refresh_views()
+        return True
 
     def cleanup(self):
         self.timer.stop()

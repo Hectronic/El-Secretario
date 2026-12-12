@@ -107,3 +107,14 @@ Origen: requisitos FR-001–FR-014 y criterios de aceptación de SPEC-039. Todos
 | --- | --- | --- | --- |
 | REQ-011.1 | Mejorar la cola para que sea útil, fácil de entender y sencilla sin perder la información necesaria. | Implementada | Usuario en esta sesión; [SPEC-011](011-summaries-queue/spec.md), rama `042-task-queue-experience`. |
 | REQ-011.2 | Corregir los problemas detectados en la revisión local previa a la PR: recuperación de la cola y archivo SQLite generado por las pruebas. | Implementada | Usuario en esta sesión; [SPEC-011](011-summaries-queue/spec.md). |
+
+| REQ-034.1 | Facilitar al máximo la creación, navegación y edición de notas durante Pomodoro, con nombres automáticos cuando no se indique uno. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
+| REQ-034.2 | Sustituir las casillas usadas para desplegar las opciones de Pomodoro por controles de expansión más claros. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
+| REQ-034.3 | Evitar que los ajustes desplegados aumenten la altura de la ventana y permitir desplazar la sección central. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
+| REQ-034.4 | Mostrar los Pomodoros en la barra lateral e incluirlos como actividad en el resumen diario. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md) y [SPEC-011](011-summaries-queue/spec.md). |
+| REQ-034.5 | Integrar la grabación de audio con las notas y facilitar el título de la sesión sin abrir ajustes. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
+| REQ-034.6 | Abrir en una pestaña los Pomodoros seleccionados desde la barra lateral. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
+| REQ-034.7 | Añadir estrella de favorito y borrado a los Pomodoros de la barra lateral, como en las grabaciones. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
+| REQ-034.8 | Agrupar y mejorar visualmente las acciones de notas, siguiendo el lenguaje de la pantalla de inicio. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md). |
+| REQ-034.9 | Emitir avisos sonoros al agotarse el tiempo de concentración y de cada descanso. | Implementada | Usuario en esta sesión; [SPEC-034](034-pomodoro-timeline/spec.md) y [SPEC-037](037-settings-experience/spec.md). |
+| REQ-034.10 | Investigar y corregir el fallo de CI en macOS de la PR #70. | Implementada | Usuario en esta sesión; run 48754105983 y [SPEC-034](034-pomodoro-timeline/spec.md). |

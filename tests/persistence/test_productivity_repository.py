@@ -1,5 +1,26 @@
 from src.database import DBManager
 import pytest
+import sqlite3
+
+
+def test_legacy_pomodoros_gain_persistent_favorites_without_data_loss(tmp_path):
+    path = str(tmp_path / "legacy-favorites.sqlite")
+    with sqlite3.connect(path) as conn:
+        conn.execute("""CREATE TABLE pomodoros (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, tags TEXT NOT NULL DEFAULT '[]',
+            state TEXT NOT NULL, started_at TEXT NOT NULL, ended_at TEXT, planned_seconds INTEGER NOT NULL,
+            elapsed_seconds REAL NOT NULL DEFAULT 0, run_started_at TEXT, outcome TEXT,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        conn.execute("""INSERT INTO pomodoros(title,tags,state,started_at,ended_at,planned_seconds,
+                        elapsed_seconds,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)""",
+                     ("Old focus", "[]", "completed", "2026-09-01T10:00:00", "2026-09-01T10:01:00",
+                      60, 60, "2026-09-01T10:00:00", "2026-09-01T10:01:00"))
+    db = DBManager(path)
+    assert db.fetch_pomodoro(1)["is_favorite"] == 0
+    assert db.set_pomodoro_favorite(1, True)
+    db.init_db()
+    assert DBManager(path).fetch_pomodoro(1)["is_favorite"] == 1
+    assert db.fetch_pomodoros_for_activity(favorites_only=True)[0]["title"] == "Old focus"
 
 
 def test_pomodoro_completion_and_notes_are_idempotent_and_filterable(tmp_path):
